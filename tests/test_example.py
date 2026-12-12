@@ -27,6 +27,19 @@ class ExampleRegression(unittest.TestCase):
             expected = np.array([float(row[start:end]) for row in self.rows])
             np.testing.assert_array_equal(self.frame[field].astype(float), expected)
 
+    def test_all_example_values(self):
+        # Rev 591 example only: the numeric suffix has whitespace between values.
+        fields = pipeline.HRU_OUTPUT_FIELDS[6:]
+        self.assertEqual(len(fields), 79)
+        parsed = pipeline.cast_hru_frame(self.frame.copy())[fields].to_numpy(dtype=float)
+        self.assertEqual(parsed.shape, (47684, 79))
+        for index, row in enumerate(self.rows):
+            tokens = row[34:].split()
+            self.assertEqual(len(tokens), 79, f"source line {index + 10}")
+            expected = np.asarray(tokens, dtype=float)
+            if not np.array_equal(parsed[index], expected):
+                self.fail(f"Numeric mismatch on source line {index + 10}")
+
     def test_large_identifiers(self):
         row = "PAST12345 0000100071234512345" + self.rows[0][29:]
         with tempfile.TemporaryDirectory() as tmp:

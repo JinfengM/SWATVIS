@@ -32,6 +32,35 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 From `src`, run `python ../tests/verify_publication.py -c swat_vector_time_config.yaml` after publication. This read-only example check queries three reported source lines, the PostGIS table, the GeoServer SQL View over WFS, and the rendered WMS colour inside each HRU. It also prints every GIS identifier classified in the highest annual SYLD class at both selected dates. It requires Pillow for decoding PNG images (`python -m pip install Pillow` if needed).
 
+## Checking the V1.0 importer and viewer
+
+Run the following from the repository root after extracting `example/output.rar`
+into `example/`. The application under `src/` is identical to the V1.0 tag.
+With both revisions available locally, run `git diff V1.0 HEAD -- src` to compare.
+
+1. Run `python tests/test_example.py -v`. The example has 47,684 source rows.
+   `test_all_example_values` independently splits the numeric text after column 34
+   on whitespace and compares all 79 values per row (3,767,036 values) before
+   summary removal. This cross-check requires the spacing in this particular file.
+   `test_mapping_failures` checks the 130 retained periods and expects rejection
+   of a repeated polygon identifier, a missing geometry and a duplicated record
+   that displaces another HRU within one period.
+2. For the transaction test, use a local PostGIS test database on 127.0.0.1 with
+   the postgis extension enabled and permission to create a schema. Set PGUSER,
+   PGDATABASE and, if needed, PGPORT and PGPASSWORD locally. Run
+   `python tests/check_transactions.py -v`. The test creates a uniquely named
+   schema with two small tables and imports 364 polygons and 4,732 records for
+   the first year. It hides the temporary output.hru, then restores the file and
+   forces a database constraint failure on time-series insertion. After each
+   failure it compares the complete rows and PostgreSQL row versions (xmin)
+   in both tables with the initial snapshot. It removes its schema on exit.
+   This exercises the importer only. No GeoServer connection is needed.
+3. For the viewer, follow step 9 above. Change the right date and confirm the
+   left date stays fixed. Pan either map and check the other follows. In the
+   browser console run `[0, 0.000001, 0.001, 205.246, 10000].map(formatLegendValue)`.
+   Expect `["0", "1e-6", "0.001", "205.246", "1e+4"]`. See
+   `src/result_display/app_wms.js` for the label formatter and view synchronization.
+
 ## License and source
 
 Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [the V1.0 release](https://github.com/JinfengM/SWATVIS/releases/tag/V1.0).
