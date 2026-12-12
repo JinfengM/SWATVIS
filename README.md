@@ -88,6 +88,27 @@ into `example/`. The original publication benchmark used [V1.0](https://github.c
    Expect `["0", "1e-6", "0.001", "205.246", "1e+4"]`. See
    `src/result_display/app_wms.js` for the label formatter and view synchronization.
 
+## Reproducing the truncation and persistence checks
+
+Use this checkout with the additional tests, or copy its `tests/test_example.py`
+into the V1.1 checkout. Extract `example/output.rar` as above. From the root,
+run `python tests/test_example.py -v`. No database or map service is required.
+
+- `test_truncation_impact` reads the last six characters of each original
+  ten-character field to reproduce the earlier error. Across 47,684 source
+  records, 84 SURQ_GEN and 29 SYLD values differ. The 2012 annual block has
+  25 and 4 differences respectively. Ten of those 25 runoff values were at
+  or below the former top-class boundary (38.621 mm, pooled 90th percentile).
+  All ten corrected values exceed the revised boundary (61.825 mm). Annual
+  maxima change from 99.541 to 167.470 mm and from 90.938 to 305.598 t/ha.
+- `test_annual_sediment_persistence` uses only four-digit annual markers,
+  excluding the final 10.0 summary. The 2009–2018 pooled SYLD threshold is
+  9.168 t/ha. Of 47 HRUs above it in 2012 and 44 in 2015, 43 occur in both
+  sets and 23 exceed it in every year from 2012 through 2015.
+
+These tests check source values and class membership. Use the separate
+`verify_publication.py` procedure above for the three live service checks.
+
 ## License and source
 
 Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1).

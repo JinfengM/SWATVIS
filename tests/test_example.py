@@ -89,10 +89,56 @@ class ExampleRegression(unittest.TestCase):
         with self.assertRaises(ValueError):
             pipeline.validate_hru_mapping(gdf, field, damaged)
 
+    def test_truncation_impact(self):
+        # Reconstruct the old rightmost-six-character reads only in this test.
+        annual = self.frame.mon.str.fullmatch(r"[0-9]{4}")
+        in_2012 = self.frame.mon.eq("2012")
+        self.assertEqual(annual.sum(), 3640)
+        self.assertEqual(in_2012.sum(), 364)
+        for field, end, total, affected, old_max, new_max in [
+            ("surq_gen", 214, 84, 25, 99.541, 167.470),
+            ("syld", 334, 29, 4, 90.938, 305.598),
+        ]:
+            old = pd.Series([float(row[end - 6:end]) for row in self.rows])
+            fixed = self.frame[field].astype(float)
+            changed = old.ne(fixed)
+            self.assertEqual(changed.sum(), total)
+            self.assertEqual((changed & in_2012).sum(), affected)
+            self.assertEqual(old[annual].max(), old_max)
+            self.assertEqual(fixed[annual].max(), new_max)
+            if field == "surq_gen":
+                # The former ten-class scheme used the pooled 90th percentile.
+                cutoff = np.percentile(old[annual], 90)
+                self.assertAlmostEqual(cutoff, 38.621)
+                below = changed & in_2012 & old.le(cutoff)
+                self.assertEqual(below.sum(), 10)
+                levels = pipeline.compute_levels(fixed[annual], 10, "quantile")
+                self.assertEqual(levels[-2], 61.825)
+                self.assertTrue(fixed[below].gt(levels[-2]).all())
+                example = in_2012 & self.frame.gis.eq("000240011")
+                self.assertEqual(old[example].item(), 3.389)
+                self.assertEqual(fixed[example].item(), 103.389)
+
+    def test_annual_sediment_persistence(self):
+        annual = self.frame[self.frame.mon.str.fullmatch(r"[0-9]{4}")]
+        yields = annual.pivot(index="gis", columns="mon", values="syld").astype(float)
+        self.assertEqual(yields.shape, (364, 10))
+        self.assertFalse(yields.isna().any().any())
+        levels = pipeline.compute_levels(yields.to_numpy().ravel(), 10, "quantile")
+        self.assertEqual(levels[-2], 9.168)
+        high = yields.gt(levels[-2])
+        self.assertEqual(high["2012"].sum(), 47)
+        self.assertEqual(high["2015"].sum(), 44)
+        self.assertEqual((high["2012"] & high["2015"]).sum(), 43)
+        years = ["2012", "2013", "2014", "2015"]
+        self.assertEqual(high[years].all(axis=1).sum(), 23)
+        self.assertEqual(yields.loc["000010006", years].tolist(),
+                         [10.765, 3.113, 2.520, 9.587])
+
     def test_occupied_classes(self):
         for field in ("syld", "surq_gen"):
             for group in (
-                self.frame[self.frame.mon.str.len() == 4],
+                self.frame[self.frame.mon.str.fullmatch(r"[0-9]{4}")],
                 self.frame[self.frame.mon.isin(map(str, range(1, 13)))],
             ):
                 values = group[field].astype(float)
