@@ -10,7 +10,7 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 ### Path to the first map
 
-1. Download [V1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1) and unpack it. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor. The resulting `output.hru` must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
+1. Download [V1.1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1.1) and unpack it. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor. The resulting `output.hru` must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
 2. In a terminal, change directory to `src`. Run `conda env create -f environment.yml`, followed by `conda activate swat-postproc-env`. The supplied environment pins Python 3.10.18. The revision benchmark used Python 3.12.11.
 3. Prepare a PostgreSQL database with PostGIS and pgcrypto available. The schema is `src/sql/swat_vector_time_schema.sql`. An administrator can apply it to the target database and grant the publisher access to the two tables. Set `initialize_schema: false` if it is managed separately.
 4. Start GeoServer with the PostGIS datastore available. Its host must reach the database. The publishing account needs permission to create the workspace, datastore, SQL Views and styles.
@@ -109,6 +109,26 @@ run `python tests/test_example.py -v`. No database or map service is required.
 These tests check source values and class membership. Use the separate
 `verify_publication.py` procedure above for the three live service checks.
 
+## Checking the legends in Figures 4–6
+
+In V1.1.1, run `python tests/test_example.py -v` from the repository root
+after extracting the example. Use the shipped `geoserver_config.js` for this
+comparison, before replacing it with a different publication.
+
+- `test_zero_heavy_classification` reconstructs the earlier six-character
+  input and the former 0.000001 adjustment to tied quantiles. In monthly
+  and annual runoff the old legends had 7 and 2 empty classes. Monthly
+  and annual sediment yield had 7 and 3. The corrected example has none.
+- `test_figure_class_occupancy` checks the recalculated breaks against the
+  viewer configuration, then compares the ten HRU counts for each of the
+  five plotted dates and variables. All 50 counts are positive. These are
+  record counts, not counts of pixels in a rendered image. Other dates may
+  use fewer colours because each scale shares one legend across dates.
+- The tied and all-zero fixtures check that duplicate limits collapse and
+  a constant zero series has one class. `test_legend_boundary_consistency`
+  checks SLD labels and filter operators. The separate browser test above
+  checks zero, the (lower, upper] notation and closely spaced boundaries.
+
 ## License and source
 
-Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1).
+Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1.1).

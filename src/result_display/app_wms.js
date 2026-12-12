@@ -275,9 +275,9 @@ function formatLegendValue(value) {
 
     const absoluteValue = Math.abs(value);
     if (absoluteValue < 0.001 || absoluteValue >= 10000) {
-        return Number(value.toPrecision(4)).toExponential();
+        return value.toExponential();
     }
-    return Number(value.toPrecision(6)).toString();
+    return value.toString();
 }
 
 function updateLegend() {
@@ -302,7 +302,7 @@ function updateLegend() {
         const levelMax = levels[levelIndex];
         const levelText = levelIndex === 0
             ? (levelMax === 0 ? "0" : `≤ ${formatLegendValue(levelMax)}`)
-            : `${formatLegendValue(levels[levelIndex - 1])} – ${formatLegendValue(levelMax)}`;
+            : `(${formatLegendValue(levels[levelIndex - 1])}, ${formatLegendValue(levelMax)}]`;
 
         let item = existingItems[i];
         if (!item) {

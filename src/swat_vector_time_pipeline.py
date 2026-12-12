@@ -766,7 +766,11 @@ def xml_text(value: Any) -> str:
 
 def format_level(value: float) -> str:
     """Format class boundaries without hiding small, distinct values."""
-    return f"{value:.6g}"
+    if value == 0:
+        return "0"
+    if abs(value) < 0.001 or abs(value) >= 10000:
+        return np.format_float_scientific(float(value), trim="-", exp_digits=1)
+    return np.format_float_positional(float(value), trim="-")
 
 
 def simulation_config(
@@ -821,7 +825,7 @@ def sld_style(style_name: str, variable: str, levels: list[float], colors: list[
     rules = []
     for idx, (level, color) in enumerate(zip(levels, colors)):
         if idx == 0:
-            title = "0" if level == 0 else f"<= {format_level(level)}"
+            title = "0" if level == 0 else f"≤ {format_level(level)}"
             filter_xml = f"""
           <ogc:PropertyIsLessThanOrEqualTo>
             <ogc:PropertyName>{variable}</ogc:PropertyName>
@@ -829,7 +833,7 @@ def sld_style(style_name: str, variable: str, levels: list[float], colors: list[
           </ogc:PropertyIsLessThanOrEqualTo>"""
         else:
             prev = levels[idx - 1]
-            title = f"{format_level(prev)} - {format_level(level)}"
+            title = f"({format_level(prev)}, {format_level(level)}]"
             filter_xml = f"""
           <ogc:And>
             <ogc:PropertyIsGreaterThan>

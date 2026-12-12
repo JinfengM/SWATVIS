@@ -47,6 +47,9 @@ class ViewerTest(unittest.TestCase):
             page.select_option("#dataType", "precip")
             self.assertEqual(page.inner_text("#dataType option:checked"), "Precipitation (PRECIP)")
             self.assertEqual(page.inner_text("#legendTitle"), "PRECIP (mm)")
+            self.assertEqual(page.locator(".legend-value").all_text_contents(), ["(0, 10]", "0"])
+            self.assertEqual(page.evaluate("[1234.561, 1234.562].map(formatLegendValue)"),
+                             ["1234.561", "1234.562"])
             self.assertEqual(page.locator("#timeScale option").count(), 1)
             self.assertEqual(page.input_value("#timeScale"), "monthly")
             self.assertEqual(page.locator(".legend-color").first.evaluate(

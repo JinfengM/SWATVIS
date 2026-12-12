@@ -1,6 +1,8 @@
 """Regression checks using the bundled Rev 591 output.hru (extract output.rar first)."""
 
+import json
 import sys
+import xml.etree.ElementTree as ET
 import tempfile
 import unittest
 from pathlib import Path
@@ -134,6 +136,74 @@ class ExampleRegression(unittest.TestCase):
         self.assertEqual(high[years].all(axis=1).sum(), 23)
         self.assertEqual(yields.loc["000010006", years].tolist(),
                          [10.765, 3.113, 2.520, 9.587])
+
+    def test_zero_heavy_classification(self):
+        annual = self.frame.mon.str.fullmatch(r"[0-9]{4}")
+        monthly = self.frame.mon.isin(map(str, range(1, 13)))
+        for field, end, mask, zeros, empty in [
+            ("surq_gen", 214, monthly, 36149, 7),
+            ("surq_gen", 214, annual, 1419, 2),
+            ("syld", 334, monthly, 37300, 7),
+            ("syld", 334, annual, 1523, 3),
+        ]:
+            values = self.frame.loc[mask, field].astype(float).to_numpy()
+            self.assertEqual(np.count_nonzero(values == 0), zeros)
+            # Reconstruct the earlier six-character input and nudged percentiles.
+            old = np.array([float(row[end - 6:end]) for row in self.rows])[mask]
+            breaks = np.round(np.percentile(old, np.arange(10, 101, 10)), 6)
+            for i in range(1, len(breaks)):
+                if breaks[i] <= breaks[i - 1]:
+                    breaks[i] = round(breaks[i - 1] + 1e-6, 6)
+            self.assertEqual(10 - np.unique(np.searchsorted(breaks, old)).size, empty)
+            levels = pipeline.compute_levels(values, 10, "quantile")
+            self.assertEqual(len(levels), 10)
+            self.assertTrue(set(levels).issubset(values))
+            counts = np.bincount(np.searchsorted(levels, values), minlength=10)
+            self.assertEqual(counts[0], zeros)
+            self.assertTrue(np.all(counts > 0))
+
+    def test_duplicate_break_removal(self):
+        values = [0] * 90 + [0.001] * 9 + [0.002]
+        self.assertEqual(pipeline.compute_levels(values, 10, "quantile"), [0, 0.001, 0.002])
+
+    def test_zero_only_classification(self):
+        self.assertEqual(pipeline.compute_levels([0] * 364, 10, "quantile"), [0])
+
+    def test_figure_class_occupancy(self):
+        config = (ROOT / "src/result_display/geoserver_config.js").read_text()
+        published = json.loads(config.split("=", 1)[1].strip().rstrip(";"))
+        frame = pipeline.parse_hru_output(self.directory)
+        for field, year, month, expected in [
+            ("surq_gen", 2012, None, [32, 59, 11, 32, 39, 30, 28, 54, 36, 43]),
+            ("surq_gen", 2012, 9, [164, 18, 31, 28, 16, 31, 24, 22, 29, 1]),
+            ("surq_gen", 2015, 9, [207, 3, 3, 11, 26, 31, 21, 6, 36, 20]),
+            ("syld", 2012, None, [73, 36, 18, 34, 32, 29, 30, 41, 24, 47]),
+            ("syld", 2015, None, [39, 50, 30, 24, 35, 41, 40, 32, 29, 44]),
+        ]:
+            scale = "monthly" if month else "yearly"
+            group = frame[frame.iprint == (0 if month else 2)]
+            levels = pipeline.compute_levels(group[field], 10, "quantile")
+            info = next(s for s in published[field]["scales_info"] if s["scale"] == scale)
+            self.assertEqual(levels, info["levels"])
+            selected = group[group.sim_year == year]
+            if month:
+                selected = selected[selected.sim_mon == month]
+            self.assertEqual(selected.gis.nunique(), 364)
+            counts = np.bincount(np.searchsorted(levels, selected[field]), minlength=10)
+            self.assertEqual(counts.tolist(), expected)
+
+    def test_legend_boundary_consistency(self):
+        levels = [0, 0.001, 1234.561, 1234.562]
+        style = pipeline.sld_style("test", "syld", levels, pipeline.default_colors(4))
+        rules = ET.fromstring(style).findall(".//{*}Rule")
+        self.assertEqual([r.findtext("{*}Title") for r in rules],
+                         ["0", "(0, 0.001]", "(0.001, 1234.561]", "(1234.561, 1234.562]"])
+        for i, rule in enumerate(rules):
+            upper = rule.findtext(".//{*}PropertyIsLessThanOrEqualTo/{*}Literal")
+            self.assertEqual(float(upper), levels[i])
+            if i:
+                lower = rule.findtext(".//{*}PropertyIsGreaterThan/{*}Literal")
+                self.assertEqual(float(lower), levels[i - 1])
 
     def test_occupied_classes(self):
         for field in ("syld", "surq_gen"):
