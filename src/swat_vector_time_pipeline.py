@@ -1024,6 +1024,15 @@ def publish(cfg: dict[str, Any]) -> dict[str, Any]:
     if not variables:
         raise ValueError("task.variables is empty")
 
+    metadata = task.get("variable_metadata", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("task.variable_metadata must map variable names to labels and units")
+    for key, item in metadata.items():
+        if not isinstance(item, dict) or any(
+            not isinstance(item.get(field, ""), str) for field in ("label", "unit")
+        ):
+            raise ValueError(f"Invalid label or unit for {key}")
+
     workspace = publish_cfg.get("workspace", "swat")
     datastore = publish_cfg.get("datastore", "swat_postgis")
     aoi_table = publish_cfg.get("aoi_table", "public.swat_aoi_vector")
@@ -1092,6 +1101,11 @@ def publish(cfg: dict[str, Any]) -> dict[str, Any]:
         display_config[variable] = build_display_entry(
             access_url, workspace, layer_name, default_style, geoserver_bbox, srid, scales, variable_default_scale
         )
+        item = metadata.get(variable, {})
+        if item.get("label"):
+            display_config[variable]["label"] = item["label"]
+        if "unit" in item:
+            display_config[variable]["unit"] = item["unit"]
         LOG.info("Published %s:%s", workspace, layer_name)
 
     return display_config

@@ -71,8 +71,8 @@ synchronizeViews(comparisonView, primaryView, () => comparisonMode);
 
 let wmsLayer = null;
 let comparisonWmsLayer = null;
-let currentTimeScale = 'yearly';
-let currentDataType = 'syld';
+let currentTimeScale;
+let currentDataType;
 let currentFrameIndex = 0;
 let comparisonFrameIndex = null;
 let comparisonMode = false;
@@ -84,23 +84,46 @@ let currentScaleInfo = null;
 let initialCenter = null;
 let initialZoom = null;
 
-const variableLabels = {
-    syld: 'SYLD (t/ha)',
-    surq_gen: 'SURQ_GEN (mm)'
-};
+// Pre-1.1 configurations contain layer keys but no display metadata.
+const legacyUnits = { syld: 't/ha', surq_gen: 'mm' };
 
-const colorScales = {
-    syld: [
-        'rgb(103, 0, 31)', 'rgb(178, 24, 43)', 'rgb(214, 96, 77)',
-        'rgb(244, 165, 130)', 'rgb(253, 219, 199)', 'rgb(209, 229, 240)',
-        'rgb(146, 197, 222)', 'rgb(67, 147, 195)', 'rgb(33, 102, 172)', 'rgb(5, 48, 97)'
-    ],
-    surq_gen: [
-        'rgb(103, 0, 31)', 'rgb(178, 24, 43)', 'rgb(214, 96, 77)',
-        'rgb(244, 165, 130)', 'rgb(253, 219, 199)', 'rgb(209, 229, 240)',
-        'rgb(146, 197, 222)', 'rgb(67, 147, 195)', 'rgb(33, 102, 172)', 'rgb(5, 48, 97)'
-    ]
-};
+function availableScales(config) {
+    return config.scales_info.filter(info => ['monthly', 'yearly'].includes(info.scale));
+}
+
+function populateScales() {
+    const config = GEOSERVER_CONFIG[currentDataType];
+    const selector = document.getElementById('timeScale');
+    const scales = availableScales(config).map(info => info.scale);
+    selector.replaceChildren();
+    for (const scale of scales) {
+        selector.add(new Option(scale === 'yearly' ? 'Yearly' : 'Monthly', scale));
+    }
+    const preferred = config.url_info.viewparams?.scale;
+    currentTimeScale = [currentTimeScale, preferred, 'yearly', scales[0]]
+        .find(scale => scales.includes(scale));
+    selector.value = currentTimeScale;
+}
+
+function populateVariables() {
+    const selector = document.getElementById('dataType');
+    for (const [key, config] of Object.entries(GEOSERVER_CONFIG)) {
+        if (!availableScales(config).length) continue;
+        const label = config.label ? config.label + ' (' + key.toUpperCase() + ')' : key.toUpperCase();
+        selector.add(new Option(label, key));
+    }
+    if (!selector.length) {
+        document.getElementById('legendTitle').textContent = 'No monthly or annual data available';
+        return false;
+    }
+    if (GEOSERVER_CONFIG.syld && !Object.values(GEOSERVER_CONFIG).some(config => config.label) &&
+        availableScales(GEOSERVER_CONFIG.syld).length) {
+        selector.value = 'syld';
+    }
+    currentDataType = selector.value;
+    populateScales();
+    return true;
+}
 
 function generateTimeFrames(startDate, endDate, scale) {
     const frames = [];
@@ -261,11 +284,17 @@ function updateLegend() {
     const legendTitle = document.getElementById('legendTitle');
     const legendItems = document.getElementById('legendItems');
 
-    legendTitle.textContent = variableLabels[currentDataType] || currentDataType.toUpperCase();
+    const unit = GEOSERVER_CONFIG[currentDataType].unit ?? legacyUnits[currentDataType];
+    legendTitle.textContent = currentDataType.toUpperCase() + (unit ? ' (' + unit + ')' : '');
     if (!currentScaleInfo) return;
 
     const levels = currentScaleInfo.levels;
-    const colors = currentScaleInfo.colors || [...(colorScales[currentDataType] || colorScales.syld)].reverse();
+    const colors = currentScaleInfo.colors;
+    if (!colors || colors.length !== levels.length) {
+        legendItems.textContent = 'Republish to generate matching legend colours.';
+        return;
+    }
+    if (!legendItems.children.length) legendItems.textContent = '';
     const existingItems = legendItems.querySelectorAll('.legend-item');
 
     for (let i = 0; i < levels.length; i++) {
@@ -376,6 +405,7 @@ function onDataTypeChange(event) {
 
     const wasPlaying = isPlaying;
     currentDataType = newDataType;
+    populateScales();
     pauseTimeline();
     currentFrameIndex = 0;
     comparisonFrameIndex = null;
@@ -450,6 +480,7 @@ function toggleComparisonMode() {
 }
 
 (function init() {
+    if (!populateVariables()) return;
     initWMSLayer();
 
     document.getElementById('playPause').addEventListener('click', togglePlayPause);

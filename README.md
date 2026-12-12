@@ -10,7 +10,7 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 ### Path to the first map
 
-1. Download [V1.0](https://github.com/JinfengM/SWATVIS/releases/tag/V1.0) and unpack it. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor. The resulting `output.hru` must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
+1. Download [V1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1) and unpack it. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor. The resulting `output.hru` must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
 2. In a terminal, change directory to `src`. Run `conda env create -f environment.yml`, followed by `conda activate swat-postproc-env`. The supplied environment pins Python 3.10.18. The revision benchmark used Python 3.12.11.
 3. Prepare a PostgreSQL database with PostGIS and pgcrypto available. The schema is `src/sql/swat_vector_time_schema.sql`. An administrator can apply it to the target database and grant the publisher access to the two tables. Set `initialize_schema: false` if it is managed separately.
 4. Start GeoServer with the PostGIS datastore available. Its host must reach the database. The publishing account needs permission to create the workspace, datastore, SQL Views and styles.
@@ -24,7 +24,7 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 - The annotations in `src/swat_vector_time_config.example.yaml` describe each setting. The database is initialized from `src/sql/`. `--skip-import` reuses previously imported data. `--skip-geoserver` runs the import alone. `--display-config PATH` sets the output location.
 - The case contains 43,680 monthly records and 3,640 annual summaries after a one-year warm-up. The final block has one average annual summary per HRU, marked `10.0`. The importer checks the marker and the set of identifiers before excluding this block. The browser supports monthly and annual data.
-- Set `publish.class_bins` to the maximum number of classes. For the example's nonnegative variables, zero receives its own class when present and more than one class is requested. Positive quantiles use observed upper bounds. Duplicate bounds collapse. `equal_interval` is also available. `publish.colors` accepts an ordered list of six-digit hexadecimal colours from low to high. The server and client use the same colours. Publishing another numeric column also requires adding a selector option and label in the supplied client.
+- Set `publish.class_bins` to the maximum number of classes. For the example's nonnegative variables, zero receives its own class when present and more than one class is requested. Positive quantiles use observed upper bounds. Duplicate bounds collapse. `equal_interval` is also available. `publish.colors` accepts an ordered list of six-digit hexadecimal colours from low to high. The server and client use the same colours. V1.1 builds the menu from the published configuration. See the example below.
 - After extracting the example, run `python -m unittest discover -s ../tests` from `src`. The regression checks read both full-width fields from every source row, exercise wider identifiers, invalid input, daily warm-up dates, and verify that all example classes contain observations.
 - For a source-to-map check, match GIS, scale, and date. For example, line 14052 (one-based, including nine header lines) has GIS 000170011 and annual SYLD 205.246 for 2011. Query `swat_hru_timeseries` using this GIS, `iprint=2`, and `sim_time='2011-01-01'`. Request the SYLD layer with `viewparams=sim_time:2011-01-01;scale:yearly` and its yearly style. Each positive interval excludes its lower bound and includes its upper bound.
 
@@ -32,11 +32,38 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 From `src`, run `python ../tests/verify_publication.py -c swat_vector_time_config.yaml` after publication. This read-only example check queries three reported source lines, the PostGIS table, the GeoServer SQL View over WFS, and the rendered WMS colour inside each HRU. It also prints every GIS identifier classified in the highest annual SYLD class at both selected dates. It requires Pillow for decoding PNG images (`python -m pip install Pillow` if needed).
 
-## Checking the V1.0 importer and viewer
+## Configuring a third variable
+
+OWS4SWAT demonstrated OGC publication of subbasin results, SWATOnline supports web
+exploration, and QSWAT maps results in QGIS. SWATVIS packages a repeatable route
+from archived SWAT2012 HRU records to a checked spatial join, dated WMS layers
+and a configured viewer. GeoServer provides the SQL View mechanism. The query
+uses both date and scale because January and the annual summary share 1 January.
+
+In V1.1, add `precip` to `task.variables` in the example YAML. The supplied
+`task.variable_metadata.precip` sets the label to Precipitation and unit to mm.
+Republish and reload the viewer. Choose Precipitation (PRECIP) and check the
+PRECIP (mm) legend. No HTML or JavaScript edits are required. Use lower-case
+column keys for numeric fields already parsed and stored by the publisher.
+Supply the correct units for other variables. A missing label falls back to
+the column code. The first configured variable with monthly or yearly data
+opens by default. The viewer honours publish.default_scale when available,
+keeps the current scale when switching variables if possible, and reads colours
+from the same per-scale configuration used to build the GeoServer styles.
+Older configurations retain the two original unit defaults. Daily-only series
+are excluded from the menu. The Windows 1.2.1 installer is a separate distribution.
+
+To run the offline browser regression, install Playwright in the publisher
+environment (`python -m pip install playwright` and `python -m playwright install chromium`).
+From the root, run `python tests/check_viewer.py -v`. Database and GeoServer REST
+calls use test doubles. The test runs the publisher and loads its generated
+configuration in a real browser. It checks the third selector, unit, colour,
+available scales and the two WMS parameter sets. It does not check server-rendered pixels.
+
+## Checking the importer and viewer
 
 Run the following from the repository root after extracting `example/output.rar`
-into `example/`. The application under `src/` is identical to the V1.0 tag.
-With both revisions available locally, run `git diff V1.0 HEAD -- src` to compare.
+into `example/`. The original publication benchmark used [V1.0](https://github.com/JinfengM/SWATVIS/tree/94919f86cdcc1334ce8fc6222e7226afb4544b58). V1.1 adds viewer metadata and dynamic controls. The parser and import transaction are unchanged.
 
 1. Run `python tests/test_example.py -v`. The example has 47,684 source rows.
    `test_all_example_values` independently splits the numeric text after column 34
@@ -63,4 +90,4 @@ With both revisions available locally, run `git diff V1.0 HEAD -- src` to compar
 
 ## License and source
 
-Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [the V1.0 release](https://github.com/JinfengM/SWATVIS/releases/tag/V1.0).
+Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1).

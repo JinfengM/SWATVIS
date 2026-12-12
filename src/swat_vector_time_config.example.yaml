@@ -38,11 +38,15 @@ task:
   # trimmed text and must be unique in the Shapefile.
   hru_id_field: hrugis
 
-  # output.hru variables to publish. The included viewer has labels and color
-  # palettes for surq_gen and syld.
+  # The viewer starts with the first variable offering monthly or yearly data.
   variables:
-    - surq_gen
     - syld
+    - surq_gen
+  variable_metadata:
+    syld: {label: Sediment yield, unit: t/ha}
+    surq_gen: {label: Surface runoff, unit: mm}
+    # Add precip to variables above to enable precipitation.
+    precip: {label: Precipitation, unit: mm}
 
 database:
   # Must be reachable from both this Python process and the GeoServer host.
