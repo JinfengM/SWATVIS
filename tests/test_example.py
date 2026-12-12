@@ -65,6 +65,37 @@ class ExampleRegression(unittest.TestCase):
         with self.assertRaises(ValueError):
             pipeline.strip_run_summary(bad, self.directory / "file.cio")
 
+    def test_summary_coverage_and_position(self):
+        rows = self.frame
+        duplicate = rows.copy()
+        duplicate.loc[duplicate.index[-1], "gis"] = rows.iloc[-2].gis
+        displaced = pd.concat([rows.iloc[-364:], rows.iloc[:-364]], ignore_index=True)
+        for bad in (rows.iloc[:-1], duplicate, displaced):
+            with self.assertRaisesRegex(ValueError, "summary"):
+                pipeline.strip_run_summary(bad, self.directory / "file.cio")
+
+    def test_schema_path(self):
+        cfg = pipeline.load_yaml(ROOT / "src/swat_vector_time_config.example.yaml")
+        self.assertEqual(ROOT / "src" / cfg["schema_sql"], pipeline.DEFAULT_SCHEMA_SQL)
+        self.assertTrue(pipeline.DEFAULT_SCHEMA_SQL.is_file())
+
+    def test_daily_rollover(self):
+        lines = (self.directory / "file.cio").read_text().splitlines()
+        with tempfile.TemporaryDirectory() as tmp:
+            cio = Path(tmp) / "file.cio"
+            for i, line in enumerate(lines):
+                for key, value in (("NYSKIP", 0), ("IDAF", 365)):
+                    if "| " + key in line:
+                        lines[i] = f"{value:16}    |" + line.split("|", 1)[1]
+            cio.write_text("\n".join(lines))
+            data = pd.DataFrame({"hru": [1, 2] * 3, "mon": [365, 365, 366, 366, 1, 1]})
+            result = pipeline.add_time_columns(data, 1, cio)
+            self.assertEqual(list(map(str, result.sim_time)),
+                             ["2008-12-30"] * 2 + ["2008-12-31"] * 2 + ["2009-01-01"] * 2)
+            data.loc[3, "mon"] = 1
+            with self.assertRaisesRegex(ValueError, "calendar"):
+                pipeline.add_time_columns(data, 1, cio)
+
     def test_daily_calendar(self):
         data = pd.DataFrame({"hru": [1, 1, 1], "mon": [1, 2, 3]})
         dates = pipeline.add_time_columns(data, 1, self.directory / "file.cio")

@@ -129,6 +129,35 @@ comparison, before replacing it with a different publication.
   checks SLD labels and filter operators. The separate browser test above
   checks zero, the (lower, upper] notation and closely spaced boundaries.
 
+## Reproducing the worked examples
+
+Use the checkout containing this section for the additional checks. Its
+`src/` is identical to V1.1.1. Extract `example/output.rar` as described
+above and run these commands from the repository root in the Python environment.
+The first two commands require no running services or browser.
+
+1. `python tests/check_case.py` checks the polygon identifiers and prints
+   the September 2012 maximum SURQ_GEN (GIS 000140007, 20.467 mm) and the
+   pooled monthly limits. The value falls in (19.356, 106.814] mm.
+   The annual SYLD limits use all 3,640 annual records. Above 9.168 t/ha,
+   47 HRUs qualify in 2012 and 44 in 2015. The output lists all 43 common
+   identifiers with four annual values and a count of years above the limit.
+   Read GIS as text to retain leading zeros. Only 23 qualify in every year
+   from 2012 through 2015. Compare 000010006 (two years) and 000010007 (four).
+   This checks the input and class assignment. Use the publication verification
+   procedure above to check PostGIS, GeoServer and rendered polygons.
+2. `python tests/test_example.py -v` also checks that an absent summary block
+   leaves the records intact and rejects an incorrect marker, incomplete or
+   duplicate coverage and a displaced block. Synthetic daily records exercise
+   the skipped year and a late start across 31 December 2008 (day 366).
+   The schema test resolves the example path relative to `src/`.
+3. With Playwright and a browser installed as above, run
+   `python tests/check_viewer.py -v`. The offline calendar test moves the two
+   runoff sliders in opposite directions in America/Chicago and Asia/Shanghai.
+   It checks each pane's outgoing layer parameters for all 120 months and
+   ten years against independently constructed dates. Network requests are
+   blocked, so this test measures neither map rendering nor response time.
+
 ## License and source
 
 Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1.1).

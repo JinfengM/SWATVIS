@@ -21,6 +21,37 @@ def sample_scales(db, table, task, variable, bins, method):
 
 
 class ViewerTest(unittest.TestCase):
+    def test_calendar_in_both_panes(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel=os.getenv("SWAT_BROWSER"))
+            for zone in ("America/Chicago", "Asia/Shanghai"):
+                page = browser.new_page(timezone_id=zone)
+                page.route("http**/*", lambda route: route.abort())
+                page.goto((ROOT / "src/result_display/index.html").as_uri())
+                page.select_option("#dataType", "surq_gen")
+                page.click("#toggleComparison")
+                for scale in ("monthly", "yearly"):
+                    months = range(1, 13) if scale == "monthly" else [1]
+                    keys = [f"sim_time:{year}-{month:02d}-01;scale:{scale}"
+                            for year in range(2009, 2019) for month in months]
+                    page.select_option("#timeScale", scale)
+                    pairs = page.evaluate("""() => {
+                        const a = document.querySelector('#timelineSlider');
+                        const b = document.querySelector('#comparisonTimelineSlider');
+                        return Array.from({length: Number(a.max)+1}, (_, i) => {
+                            a.value = i;
+                            a.dispatchEvent(new Event('input'));
+                            b.value = Number(b.max)-i;
+                            b.dispatchEvent(new Event('input'));
+                            return [wmsLayer, comparisonWmsLayer].map(
+                                layer => layer.getSource().getParams().viewparams);
+                        });
+                    }""")
+                    self.assertEqual(pairs, [list(p) for p in zip(keys, reversed(keys))],
+                                     (zone, scale))
+                page.close()
+            browser.close()
+
     def test_configured_variable(self):
         cfg = pipeline.load_yaml(ROOT / "src/swat_vector_time_config.example.yaml")
         variables = ["syld", "surq_gen", "precip"]
