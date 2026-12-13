@@ -2,15 +2,9 @@
 
 SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release targets the fixed-width output layout in the bundled Yanjiga example (SWAT2012 Rev 591). Check other writers against the regression test before using their outputs. SWAT+ uses different files.
 
-## Windows offline package
+## Software and documentation
 
-[SWATVIS 1.2.2 for Windows](setup/README.md) includes the offline installer,
-example and verification instructions. The desktop application uses the
-[V1.1.1 publisher](https://github.com/JinfengM/SWATVIS/tree/b07b1f1f90d73d17e166a47d0e39da3d4ed2cce7/src)
-with a desktop adapter. To reproduce Table 1 without configuring a server,
-install it and choose the included example. The V1.0 command-line benchmark
-and the first-map observations for SWATVIS 1.2.1 for Windows cover different
-steps. Neither measures the performance of SWATVIS 1.2.2 for Windows.
+This repository contains **SWATVIS V1.1.1** (source) and **[SWATVIS 1.2.2 for Windows](setup/README.md)** (offline installer). The desktop application uses the same [Python processing module](src/swat_vector_time_pipeline.py) with a desktop adapter for local services. Use the Windows guide for the bundled example or follow the source instructions below.
 
 ## Choose your user path
 
@@ -20,7 +14,7 @@ steps. Neither measures the performance of SWATVIS 1.2.2 for Windows.
 
 ### Path to the first map
 
-1. Download the [combined snapshot](https://github.com/JinfengM/SWATVIS/archive/refs/tags/Windows-1.2.2.zip) and unpack it. It contains the V1.1.1 source, the verification scripts and the Windows instructions. Use the separate installer link above for the Windows executable. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor or copy `setup/example/output.hru` to `example/output.hru`. The file must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
+1. Download the [combined snapshot](https://github.com/JinfengM/SWATVIS/archive/refs/heads/main.zip) and unpack it. It contains the V1.1.1 source, the verification scripts and the Windows instructions. Use the separate installer link above for the Windows executable. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor or copy `setup/example/output.hru` to `example/output.hru`. The file must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
 2. In a terminal, change directory to `src`. Run `conda env create -f environment.yml`, followed by `conda activate swat-postproc-env`. The supplied environment pins Python 3.10.18. The revision benchmark used Python 3.12.11.
 3. Prepare a PostgreSQL database with PostGIS and pgcrypto available. The schema is `src/sql/swat_vector_time_schema.sql`. An administrator can apply it to the target database and grant the publisher access to the two tables. Set `initialize_schema: false` if it is managed separately.
 4. Start GeoServer with the PostGIS datastore available. Its host must reach the database. The publishing account needs permission to create the workspace, datastore, SQL Views and styles.
@@ -34,13 +28,25 @@ steps. Neither measures the performance of SWATVIS 1.2.2 for Windows.
 
 - The annotations in `src/swat_vector_time_config.example.yaml` describe each setting. The database is initialized from `src/sql/`. `--skip-import` reuses previously imported data. `--skip-geoserver` runs the import alone. `--display-config PATH` sets the output location.
 - The case contains 43,680 monthly records and 3,640 annual summaries after a one-year warm-up. The final block has one average annual summary per HRU, marked `10.0`. The importer checks the marker and the set of identifiers before excluding this block. The browser supports monthly and annual data.
-- Set `publish.class_bins` to the maximum number of classes. For the example's nonnegative variables, zero receives its own class when present and more than one class is requested. Positive quantiles use observed upper bounds. Duplicate bounds collapse. `equal_interval` is also available. `publish.colors` accepts an ordered list of six-digit hexadecimal colours from low to high. The server and client use the same colours. V1.1 builds the menu from the published configuration. See the example below.
+- Set `publish.class_bins` to the maximum number of classes. For the example's nonnegative variables, zero receives its own class when present and more than one class is requested. Positive quantiles use observed upper bounds. Duplicate bounds collapse. `equal_interval` is also available. `publish.colors` accepts an ordered list of six-digit hexadecimal colours from low to high. The server and client use the same colours. The viewer builds the menu from the published configuration. See the example below.
 - After extracting the example, run `python -m unittest discover -s ../tests` from `src`. The regression checks read both full-width fields from every source row, exercise wider identifiers, invalid input, daily warm-up dates, and verify that all example classes contain observations.
 - For a source-to-map check, match GIS, scale, and date. For example, line 14052 (one-based, including nine header lines) has GIS 000170011 and annual SYLD 205.246 for 2011. Query `swat_hru_timeseries` using this GIS, `iprint=2`, and `sim_time='2011-01-01'`. Request the SYLD layer with `viewparams=sim_time:2011-01-01;scale:yearly` and its yearly style. Each positive interval excludes its lower bound and includes its upper bound.
 
 ## Reproducing the published example
 
 From `src`, run `python ../tests/verify_publication.py -c swat_vector_time_config.yaml` after publication. This read-only example check queries three reported source lines, the PostGIS table, the GeoServer SQL View over WFS, and the rendered WMS colour inside each HRU. It also prints every GIS identifier classified in the highest annual SYLD class at both selected dates. It requires Pillow for decoding PNG images (`python -m pip install Pillow` if needed).
+
+## Publication and retrieval timings
+
+The timings in Section 3 refer to the command-line publisher. They exclude installation, service startup and browser display. The [recorded measurements](tests/benchmark_results.json) give all five stage totals and the five map requests.
+
+To repeat the measurements, use an empty test database and a fresh GeoServer catalog with direct GeoWebCache integration disabled. Start the services, prepare the two-variable example as in steps 1–5 and install Pillow. From `src`, run:
+
+```text
+python ../tests/benchmark_example.py -c swat_vector_time_config.yaml --publish-example
+```
+
+This replaces the Yanjiga test task and its layers five times. The first run creates the resources. Four runs reuse them. In each run the timer starts on entering the pipeline, records a boundary after the identifier checks and another before service publication, and stops after writing the viewer configuration. The script then runs the Table 1 verification and times five untiled 931 × 1000 pixel WMS requests in figure order, including response transfer. Caches are left intact. The final JSON line gives the individual measurements, means and sample standard deviations.
 
 ## Configuring a third variable
 
@@ -50,7 +56,7 @@ from archived SWAT2012 HRU records to a checked spatial join, dated WMS layers
 and a configured viewer. GeoServer provides the SQL View mechanism. The query
 uses both date and scale because January and the annual summary share 1 January.
 
-In V1.1, add `precip` to `task.variables` in the example YAML. The supplied
+Add `precip` to `task.variables` in the example YAML. The supplied
 `task.variable_metadata.precip` sets the label to Precipitation and unit to mm.
 Republish and reload the viewer. Choose Precipitation (PRECIP) and check the
 PRECIP (mm) legend. No HTML or JavaScript edits are required. Use lower-case
@@ -73,7 +79,7 @@ available scales and the two WMS parameter sets. It does not check server-render
 ## Checking the importer and viewer
 
 Run the following from the repository root after extracting `example/output.rar`
-into `example/`. The original publication benchmark used [V1.0](https://github.com/JinfengM/SWATVIS/tree/94919f86cdcc1334ce8fc6222e7226afb4544b58). V1.1 adds viewer metadata and dynamic controls. The parser and import transaction are unchanged.
+into `example/`.
 
 1. Run `python tests/test_example.py -v`. The example has 47,684 source rows.
    `test_all_example_values` independently splits the numeric text after column 34
@@ -100,8 +106,7 @@ into `example/`. The original publication benchmark used [V1.0](https://github.c
 
 ## Reproducing the truncation and persistence checks
 
-Use this checkout with the additional tests, or copy its `tests/test_example.py`
-into the V1.1 checkout. Extract `example/output.rar` as above. From the root,
+Extract `example/output.rar` as above. From the root,
 run `python tests/test_example.py -v`. No database or map service is required.
 
 - `test_truncation_impact` reads the last six characters of each original
@@ -121,7 +126,7 @@ These tests check source values and class membership. Use the separate
 
 ## Checking the legends in Figures 4–6
 
-In V1.1.1, run `python tests/test_example.py -v` from the repository root
+Run `python tests/test_example.py -v` from the repository root
 after extracting the example. Use the shipped `geoserver_config.js` for this
 comparison, before replacing it with a different publication.
 
@@ -141,8 +146,7 @@ comparison, before replacing it with a different publication.
 
 ## Reproducing the worked examples
 
-Use the checkout containing this section for the additional checks. Its
-`src/` is identical to V1.1.1. Extract `example/output.rar` as described
+Extract `example/output.rar` as described
 above and run these commands from the repository root in the Python environment.
 The first two commands require no running services or browser.
 
@@ -170,4 +174,4 @@ The first two commands require no running services or browser.
 
 ## License and source
 
-Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together in [V1.1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1.1).
+Apache License 2.0. See [LICENSE](LICENSE). The source and example are distributed together.
