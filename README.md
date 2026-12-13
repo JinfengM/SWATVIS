@@ -4,12 +4,13 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 ## Windows offline package
 
-[Windows 1.2.2 installer, example and verification](setup/README.md) uses the
+[SWATVIS 1.2.2 for Windows](setup/README.md) includes the offline installer,
+example and verification instructions. The desktop application uses the
 [V1.1.1 publisher](https://github.com/JinfengM/SWATVIS/tree/b07b1f1f90d73d17e166a47d0e39da3d4ed2cce7/src)
 with a desktop adapter. To reproduce Table 1 without configuring a server,
 install it and choose the included example. The V1.0 command-line benchmark
-and the earlier Windows 1.2.1 first-map observations have different timing
-boundaries. Neither is a time measurement of Windows 1.2.2.
+and the first-map observations for SWATVIS 1.2.1 for Windows cover different
+steps. Neither measures the performance of SWATVIS 1.2.2 for Windows.
 
 ## Choose your user path
 

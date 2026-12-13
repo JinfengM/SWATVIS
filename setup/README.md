@@ -40,7 +40,7 @@ header lines. The map legend displays intervals, not individual HRU values.
 
 To check all three queries and colours automatically, keep SWATVIS open after
 publishing both variables. Select **Export map configuration** and save
-`geoserver_config.js`. From the root of the [Windows 1.2.2 checkout](https://github.com/JinfengM/SWATVIS/tree/Windows-1.2.2)
+`geoserver_config.js`. From the root of the [SWATVIS 1.2.2 for Windows checkout](https://github.com/JinfengM/SWATVIS/tree/Windows-1.2.2)
 run these optional commands in a Python environment:
 
 ```powershell
@@ -74,8 +74,8 @@ with PostGIS and the WFS query. The WMS colour sampled inside each polygon
 matched class 10. In a separate offline Chrome check, both panes produced all
 120 monthly and ten annual keys in America/Chicago and Asia/Shanghai for both
 variables. These checks did not exercise administrator elevation or service
-registration. The earlier 90 s and 40 s observations were made with Windows
-1.2.1. They have not been remeasured for this package.
+registration. We recorded the earlier 90 s and 40 s intervals using
+SWATVIS 1.2.1 for Windows. We did not repeat those timings for this package.
 
 Optional check with Python 3.10 or later from this repository root on Windows:
 `python setup/check_installation.py`. It compares key installed files with
