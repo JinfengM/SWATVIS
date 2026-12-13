@@ -46,6 +46,13 @@ The importer checks polygon identifiers and period coverage before replacing the
 
 ## Reproducing the published example
 
+| Manuscript result | How to check it | What the check covers |
+| --- | --- | --- |
+| Input values and class limits | Run `python tests/test_example.py -v` after extracting the example. | Fixed-width parsing, period handling, HRU checks and class membership. |
+| Table 1 | Follow the publication check below or the [Windows guide](setup/README.md). | The source workflow checks the database, WFS values and WMS colours. The desktop map check uses the exported configuration and requires no database login. |
+| Figures 5 and 6 | Run `python tests/check_case.py` from the repository root. | Counts from the model records and annual histories for the 43 HRUs. This check runs offline. |
+| Processing times | See [publication and retrieval timings](#publication-and-retrieval-timings). | The recorded runs measure the source publisher and individual map requests. They exclude installation and interactive use. |
+
 From `src`, run `python ../tests/verify_publication.py -c swat_vector_time_config.yaml` after publication. This read-only example check queries three reported source lines, the PostGIS table, the GeoServer SQL View over WFS, and the rendered WMS colour inside each HRU. It also prints every GIS identifier classified in the highest annual SYLD class at both selected dates. It requires Pillow for decoding PNG images (`python -m pip install Pillow` if needed).
 
 ## Publication and retrieval timings
@@ -165,6 +172,11 @@ The first two commands require no running services or browser.
 1. `python tests/check_case.py` checks the polygon identifiers and prints
    the September 2012 maximum SURQ_GEN (GIS 000140007, 20.467 mm) and the
    pooled monthly limits. The value falls in (19.356, 106.814] mm.
+   For Figure 5, the script counts HRUs with zero runoff and those above
+   the shared upper-class threshold of 19.356 mm. In September 2012 the
+   counts are 164 and 1, respectively. In September 2015 they are 207 and
+   20. Each map covers 364 HRUs. These are counts of model units, not
+   percentages of basin area.
    For GIS `000170011`, the same command checks two SYLD records in
    `output.hru` (lines 9684 and 14052, counting the nine header lines).
    SWATVIS assigns both records `sim_time=2011-01-01`. The January record

@@ -22,6 +22,14 @@ def main():
     if (peak.gis, peak.surq_gen, limits[-2], limits[-1]) != (
             "000140007", 20.467, 19.356, 106.814):
         raise ValueError("Unexpected September runoff example")
+    # Figure 5 uses one threshold computed across all monthly records.
+    for date, expected in [("2012-09", (164, 1)), ("2015-09", (207, 20))]:
+        runoff = monthly.loc[monthly.mon == date, "surq_gen"]
+        counts = (int(runoff.eq(0).sum()), int(runoff.gt(limits[-2]).sum()))
+        if len(runoff) != 364 or counts != expected:
+            raise ValueError(f"Unexpected zero or highest-class count for {date}: {counts}")
+        print(f"{date} SURQ_GEN: {counts[0]} zero, {counts[1]} above {limits[-2]} mm")
+
     annual = frame[frame.iprint == 2]
     # The two records have different SWAT period markers but share a date in SWATVIS.
     pair = frame[(frame.gis == "000170011") & (frame.sim_time.astype(str) == "2011-01-01")]
