@@ -14,7 +14,7 @@ This repository contains **SWATVIS V1.1.1** (source) and **[SWATVIS 1.2.2 for Wi
 
 ### Path to the first map
 
-1. Download the [combined snapshot](https://github.com/JinfengM/SWATVIS/archive/refs/heads/main.zip) and unpack it. It contains the V1.1.1 source, the verification scripts and the Windows instructions. Use the separate installer link above for the Windows executable. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor or copy `setup/example/output.hru` to `example/output.hru`. The file must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
+1. For the paper, open the fixed commit linked in metadata C2 and download that revision as a ZIP file. To construct the exact archive URL, replace `/tree/COMMIT` in the C2 link with `/archive/COMMIT.zip`, retaining the same 40-character commit ID. Unpack the archive. It contains the V1.1.1 source, the verification scripts and the Windows instructions. Use the separate installer link above for the Windows executable. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor or copy `setup/example/output.hru` to `example/output.hru`. The file must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
 2. In a terminal, change directory to `src`. Run `conda env create -f environment.yml`, followed by `conda activate swat-postproc-env`. The supplied environment pins Python 3.10.18. The revision benchmark used Python 3.12.11.
 3. Prepare a PostgreSQL database with PostGIS and pgcrypto available. The schema is `src/sql/swat_vector_time_schema.sql`. An administrator can apply it to the target database and grant the publisher access to the two tables. Set `initialize_schema: false` if it is managed separately.
 4. Start GeoServer with the PostGIS datastore available. Its host must reach the database. The publishing account needs permission to create the workspace, datastore, SQL Views and styles.
@@ -45,6 +45,8 @@ The importer checks polygon identifiers and period coverage before replacing the
 - For a source-to-map check, match GIS, scale, and date. For example, line 14052 (one-based, including nine header lines) has GIS 000170011 and annual SYLD 205.246 for 2011. Query `swat_hru_timeseries` using this GIS, `iprint=2`, and `sim_time='2011-01-01'`. Request the SYLD layer with `viewparams=sim_time:2011-01-01;scale:yearly` and its yearly style. Each positive interval excludes its lower bound and includes its upper bound.
 
 ## Reproducing the published example
+
+After step 1, run `python tests/check_reported_values.py` from the repository root with Python 3.10 or later. This standard-library check reads the three source lines in Table 1 and the January record for GIS 000170011. It also recalculates the stage means, first and repeat publication times, and sample standard deviations from [the recorded measurements](tests/benchmark_results.json). It does not query running services or time a new deployment. For the database values and rendered colours, use the publication checks below.
 
 | Manuscript result | How to check it | What the check covers |
 | --- | --- | --- |
