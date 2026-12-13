@@ -2,6 +2,15 @@
 
 SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release targets the fixed-width output layout in the bundled Yanjiga example (SWAT2012 Rev 591). Check other writers against the regression test before using their outputs. SWAT+ uses different files.
 
+## Windows offline package
+
+[Windows 1.2.2 installer, example and verification](setup/README.md) uses the
+[V1.1.1 publisher](https://github.com/JinfengM/SWATVIS/tree/b07b1f1f90d73d17e166a47d0e39da3d4ed2cce7/src)
+with a desktop adapter. To reproduce Table 1 without configuring a server,
+install it and choose the included example. The V1.0 command-line benchmark
+and the earlier Windows 1.2.1 first-map observations have different timing
+boundaries. Neither is a time measurement of Windows 1.2.2.
+
 ## Choose your user path
 
 **Viewing a published site.** Open the URL supplied by the publisher. Choose SYLD (sediment yield, t/ha) or SURQ_GEN (surface runoff, mm), select Monthly or Yearly, and move the timeline. Select the ⇆ button for two dates with a shared map extent and legend. The globe switches among a plain background, OpenStreetMap and satellite imagery. The date on an annual map represents the full year.
@@ -10,7 +19,7 @@ SWATVIS publishes HRU-level SWAT2012 results as dated WMS maps. This release tar
 
 ### Path to the first map
 
-1. Download [V1.1.1](https://github.com/JinfengM/SWATVIS/tree/V1.1.1) and unpack it. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor. The resulting `output.hru` must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
+1. Download the [combined snapshot](https://github.com/JinfengM/SWATVIS/archive/refs/tags/Windows-1.2.2.zip) and unpack it. It contains the V1.1.1 source, the verification scripts and the Windows instructions. Use the separate installer link above for the Windows executable. From the repository root, extract `example/output.rar` into `example/` using a RAR-capable extractor or copy `setup/example/output.hru` to `example/output.hru`. The file must be beside `file.cio`. The polygon shapefile and its sidecars are in `example/geometry/`.
 2. In a terminal, change directory to `src`. Run `conda env create -f environment.yml`, followed by `conda activate swat-postproc-env`. The supplied environment pins Python 3.10.18. The revision benchmark used Python 3.12.11.
 3. Prepare a PostgreSQL database with PostGIS and pgcrypto available. The schema is `src/sql/swat_vector_time_schema.sql`. An administrator can apply it to the target database and grant the publisher access to the two tables. Set `initialize_schema: false` if it is managed separately.
 4. Start GeoServer with the PostGIS datastore available. Its host must reach the database. The publishing account needs permission to create the workspace, datastore, SQL Views and styles.
@@ -51,7 +60,7 @@ opens by default. The viewer honours publish.default_scale when available,
 keeps the current scale when switching variables if possible, and reads colours
 from the same per-scale configuration used to build the GeoServer styles.
 Older configurations retain the two original unit defaults. Daily-only series
-are excluded from the menu. The Windows 1.2.1 installer is a separate distribution.
+are excluded from the menu. The Windows desktop application has its own controls and local services.
 
 To run the offline browser regression, install Playwright in the publisher
 environment (`python -m pip install playwright` and `python -m playwright install chromium`).

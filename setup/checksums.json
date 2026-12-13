@@ -1,0 +1,26 @@
+{
+  "installer": "SWATVIS1.2.2-setup.exe",
+  "sha256": "6ef958aada74dca667f023e768f60814bbfbb28372b12ca4b3ad8d86f4b34c87",
+  "bytes": 667849617,
+  "files": {
+    "SWATVIS.exe": "f1d74ba16c704c719199d7852fa8effe9ba3a5b7a1d396631968877ccfbf9124",
+    "example/file.cio": "2daf31a594567c6d154b57f5c040dc0a4afaf113d3303233d57873c43e85f6ce",
+    "example/geometry/fullhru.dbf": "9f6671d8a1f31ec222e92b1376cf3a116e7aea2a88c6552318876e9d9fe7f2f6",
+    "example/geometry/fullhru.prj": "e4acfeee7901064f36c19abd587f453f2a5da160812680b56f8f2b0e578a3d9d",
+    "example/geometry/fullhru.sbn": "8f7c40674d6973af2c76a2c8125999b743d5d2ae645afc4d6ffb70af4ca4e780",
+    "example/geometry/fullhru.sbx": "43b0276864c41ccce93779ca6705462ae9d8ee8c95d8c7b97dbd27d36e71e8c1",
+    "example/geometry/fullhru.shp": "bd3d1da941d705bafc695991aadddfcb0fc1daff7e76be40ae377c69ac76839a",
+    "example/geometry/fullhru.shp.xml": "c52f34ad843186c268a7c70fe60ba85b6bc9cb5acc0b0e4268ec568382ec5e80",
+    "example/geometry/fullhru.shx": "84c9b058779a16dafbbbcff498c55aa686f2337404c21389b652210da7f529e0",
+    "example/geometry/readme": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "example/output.hru": "1b550c1de8b96ee7d2ce24c939cabd357082049e72b99d29f7374fa2fb6a4290",
+    "resources/app.asar": "8d042584c1142301d9b77da17d03f87d133799c3332dd7e107267a2347c46222",
+    "resources/offline/database.zip": "28f93021378b1abfabbb0ca2df1cccc56f585a26c19dab77f10595858a195df5",
+    "resources/offline/provision.ps1": "8b4210673bef5096beb3f200b8fd7783e6418b34dcb3eb1e79f82b17a46a9098",
+    "resources/runtime/schema.sql": "1dc8f18dfed9a2f6f5dfaec0e19e1ea726022c27582febd6968e607a1a0d1a32",
+    "resources/runtime/worker/swat-worker/swat-worker.exe": "fa38ec2c5184cd13f2e383af19c01ef5ed9b4e5a9d3cab38c6f50f7241bfde67",
+    "resources/swat_public.py": "9a652403525ecf97168f1040482cc801453430026ac046e0c26dca5536e48d96",
+    "resources/swat_vector_time_pipeline.py": "d15c4c1e3f1421bbf312a99842ccee65e9c2feca5b434f6347511bb4b2f905db",
+    "resources/viewer/app_wms.js": "61763843438d4c1d7dd2b5b59c5aa26b6993b1630bdc999fce7522eacdc74a4c"
+  }
+}
