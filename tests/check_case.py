@@ -23,6 +23,15 @@ def main():
             "000140007", 20.467, 19.356, 106.814):
         raise ValueError("Unexpected September runoff example")
     annual = frame[frame.iprint == 2]
+    # The two records have different SWAT period markers but share a date in SWATVIS.
+    pair = frame[(frame.gis == "000170011") & (frame.sim_time.astype(str) == "2011-01-01")]
+    if len(pair) != 2 or sorted(pair.iprint.tolist()) != [0, 2]:
+        raise ValueError("Expected one January record and one annual record for GIS 000170011")
+    january, year = pair.sort_values("iprint").syld.tolist()
+    if (january, year) != (0.0, 205.246):
+        raise ValueError("Unexpected January or annual sediment yield for GIS 000170011")
+    print(f"GIS 000170011, 2011-01-01, SYLD (t/ha): monthly={january:.3f}, yearly={year:.3f}")
+
     yields = annual.pivot(index="gis", columns="sim_year", values="syld")
     if yields.shape != (364, 10) or yields.isna().any().any():
         raise ValueError("Incomplete annual coverage")

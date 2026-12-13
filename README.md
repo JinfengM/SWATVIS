@@ -153,6 +153,13 @@ The first two commands require no running services or browser.
 1. `python tests/check_case.py` checks the polygon identifiers and prints
    the September 2012 maximum SURQ_GEN (GIS 000140007, 20.467 mm) and the
    pooled monthly limits. The value falls in (19.356, 106.814] mm.
+   For GIS `000170011`, the same command checks two SYLD records in
+   `output.hru` (lines 9684 and 14052, counting the nine header lines).
+   SWATVIS assigns both records `sim_time=2011-01-01`. The January record
+   (`scale=monthly`) has 0.000 t/ha and the annual record (`scale=yearly`)
+   has 205.246 t/ha. The offline check distinguishes them by their parsed
+   reporting scales. It does not send a request to GeoServer.
+
    The annual SYLD limits use all 3,640 annual records. Above 9.168 t/ha,
    47 HRUs qualify in 2012 and 44 in 2015. The output lists all 43 common
    identifiers with four annual values and a count of years above the limit.
