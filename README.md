@@ -24,6 +24,18 @@ This repository contains **SWATVIS V1.1.1** (source) and **[SWATVIS 1.2.2 for Wi
 8. From `src`, run `python -m http.server 8000 --bind 127.0.0.1 --directory result_display`, then open `http://127.0.0.1:8000/`. For a public site, serve that directory with a web server and use a GeoServer URL reachable from the audience's browsers.
 9. Select **SYLD → Yearly → ⇆**. Move the two sliders to 2012 and 2015. Use the same legend for both dates. To identify the HRU associated with a stored value, query the published SQL View (GIS field) or the PostGIS tables.
 
+### Publishing a revised simulation
+
+The [annotated configuration](src/swat_vector_time_config.example.yaml) separates the model inputs from the service settings. For the example, `task.swat_dir` contains `output.hru` and `file.cio` from the same run. The path in `task.aoi_shapefile` points to `geometry/fullhru.shp` and `task.hru_id_field` identifies the field that matches the GIS codes. Keep the Shapefile sidecars together. For the offline application, follow [Try the example dataset](setup/README.md#try-the-example-dataset).
+
+| What changed? | What to do from `src` with the services running |
+| --- | --- |
+| New or corrected model output | Check the paths, identifier field and variables in your private YAML file. Repeat step 6 with the complete input files. Reusing the task name replaces the previous rows. |
+| Only the style changed | Edit the style settings and run the step 6 command with `--skip-import` to reuse the existing rows. |
+| Earlier imports lost leading digits | Import again from the original `output.hru` using step 6 without `--skip-import`. In the Windows application choose **Import and publish**. Changing a style cannot restore truncated values. |
+
+The importer checks polygon identifiers and period coverage before replacing the two sets of database rows. The database transaction covers the polygon and time-series writes. GeoServer publication and generation of the viewer configuration follow separately. Check the generated layers and viewer as in steps 7–9.
+
 ## Configuration and data checks
 
 - The annotations in `src/swat_vector_time_config.example.yaml` describe each setting. The database is initialized from `src/sql/`. `--skip-import` reuses previously imported data. `--skip-geoserver` runs the import alone. `--display-config PATH` sets the output location.
